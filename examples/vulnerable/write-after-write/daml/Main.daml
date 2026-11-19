@@ -1,0 +1,60 @@
+module Main where
+
+template Account
+  with
+    bank : Party
+    owner : Party
+    amount : Decimal
+  where
+    signatory bank, owner
+
+    choice SetTwice : ContractId Account
+      with
+        a : Decimal
+        b : Decimal
+      controller owner
+      do create this with amount = a, amount = b
+
+    choice SetNested : ContractId Account
+      with
+        a : Decimal
+        b : Decimal
+      controller owner
+      do create ((this with amount = a) with owner, amount = b)
+
+    choice SetBoth : ContractId Account
+      with
+        a : Decimal
+        who : Party
+      controller owner
+      do create this with amount = a, owner = who
+
+    nonconsuming choice Touch : ()
+      controller owner
+      do
+        cid <- create this with amount = 0.0
+        archive cid
+
+    nonconsuming choice TouchHelper : ()
+      controller owner
+      do
+        cid <- create this with amount = 0.0
+        exercise cid Archive
+
+    nonconsuming choice Spawn : ContractId Account
+      controller owner
+      do create this with amount = 0.0
+
+    nonconsuming choice SpawnAndUse : ContractId Account
+      controller owner
+      do
+        cid <- create this with amount = 0.0
+        exercise cid SetBoth with a = 1.0; who = owner
+
+    nonconsuming choice ArchiveOther : ()
+      with
+        other : ContractId Account
+      controller owner
+      do
+        _ <- create this with amount = 0.0
+        archive other

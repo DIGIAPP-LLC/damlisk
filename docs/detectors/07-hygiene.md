@@ -1,6 +1,6 @@
 # Hygiene detectors
 
-Dead code, constant conditions, debug output and hidden characters.
+Dead code, constant conditions, overwritten writes, debug output and hidden characters.
 
 | Detector | Impact | Confidence | What it finds |
 |---|---|---|---|
@@ -12,6 +12,7 @@ Dead code, constant conditions, debug output and hidden characters.
 | [`tautological-compare`](#tautological-compare) | Medium | High | Value compared with itself (`payer == payer`) |
 | [`debug-trace`](#debug-trace) | Informational | High | Debug trace left in production code |
 | [`rtlo`](#rtlo) | High | High | Bidirectional control character (right-to-left override) in source or `Text` |
+| [`write-after-write`](#write-after-write) | Informational | High | Field set twice in one record update, or contract archived right after create |
 
 ## boolean-cst
 
@@ -464,3 +465,56 @@ character.
 
 **Recommendation:** remove bidirectional control characters from sources and literals, and
 reject them in `Text` fields that are shown to users.
+
+## write-after-write
+
+**Field set twice, or a contract archived right after it is created.** It reports a record
+update that sets the same field more than once, and a `create` whose returned contract id is
+archived by the very next statement.
+
+**Impact:** in `this with amount = a, amount = b` only `b` survives, so the first write is
+silently dropped, usually a copy-paste slip. A contract archived straight after it is created
+never has any effect; most likely a different contract was meant to be archived.
+
+**Example** (`examples/vulnerable/write-after-write/daml/Main.daml`):
+
+```haskell
+    choice SetTwice : ContractId Account
+      with
+        a : Decimal
+        b : Decimal
+      controller owner
+      do create this with amount = a, amount = b
+
+    nonconsuming choice Touch : ()
+      controller owner
+      do
+        cid <- create this with amount = 0.0
+        archive cid
+```
+
+```text
+$ damlisk scan examples/vulnerable/write-after-write/write-after-write.dar --detect write-after-write
+[Informational] write-after-write Main.daml:18
+    Main:Account.SetNested.update: `amount` is set twice in one record update
+[Informational] write-after-write Main.daml:11
+    Main:Account.SetTwice.update: `amount` is set twice in one record update
+[Informational] write-after-write Main.daml:32
+    Main:Account.Touch.update: `cid` is archived right after it is created
+[Informational] write-after-write Main.daml:38
+    Main:Account.TouchHelper.update: `cid` is archived right after it is created
+4 finding(s).
+```
+
+`SetBoth` (two different fields), `Spawn` (the new contract is kept), `SpawnAndUse` (a choice
+other than `Archive` runs on it) and `ArchiveOther` (a different contract is archived) are not
+reported.
+
+**How it works:** damlc compiles `r with a = x, a = y` to two nested record updates, so the
+detector reports a record update whose field is already set by an update nested inside it.
+For the second pattern it walks each update `do` block: when a binding creates a contract
+(directly or through the helpers damlc generates) and the next statement exercises `Archive`
+on that same variable (`archive cid`, `exercise cid Archive`, also through damlc's `archive`
+wrappers), it is reported. An archive that is not the very next statement is not reported,
+because creating a contract, using it and then archiving it is a normal pattern.
+

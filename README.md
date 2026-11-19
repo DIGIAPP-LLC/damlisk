@@ -66,7 +66,7 @@ scan output, and how the check works and what it misses.
 | 4 | [Validation](docs/detectors/04-validation.md) | `missing-amount-check`, `partial-function`, `nonconsuming-create`, `unchecked-fetch`, `time-from-argument`, `amount-tolerance`, `divide-before-multiply`, `unconsumed-input`, `hash-concat-collision`, `time-equality`, `missing-ensure`, `ignored-optional` |
 | 5 | [Time](docs/detectors/05-time.md) | `time-dependence`, `weak-randomness` |
 | 6 | [Loops](docs/detectors/06-loops.md) | `ledger-op-in-loop`, `unbounded-input-loop` |
-| 7 | [Hygiene](docs/detectors/07-hygiene.md) | `boolean-cst`, `boolean-equal`, `unused-template-field`, `discarded-update`, `aborting-choice`, `tautological-compare`, `debug-trace`, `rtlo` |
+| 7 | [Hygiene](docs/detectors/07-hygiene.md) | `boolean-cst`, `boolean-equal`, `unused-template-field`, `discarded-update`, `aborting-choice`, `tautological-compare`, `debug-trace`, `rtlo`, `write-after-write` |
 | 8 | [Upgrade](docs/detectors/08-upgrade.md) | `sdk-version` |
 
 <details>
@@ -109,6 +109,7 @@ scan output, and how the check works and what it misses.
 | [`unbounded-input-loop`](docs/detectors/06-loops.md#unbounded-input-loop) | Medium | Medium | Loop over a list from the choice argument with no length check |
 | [`stale-fetch`](docs/detectors/03-contracts.md#stale-fetch) | Medium | Medium | Fetched value used after the contract was replaced by a successor |
 | [`ignored-optional`](docs/detectors/04-validation.md#ignored-optional) | Medium | Medium | `Optional` result discarded or forced with `fromSome` |
+| [`write-after-write`](docs/detectors/07-hygiene.md#write-after-write) | Informational | High | Field set twice in one record update, or contract archived right after create |
 
 </details>
 

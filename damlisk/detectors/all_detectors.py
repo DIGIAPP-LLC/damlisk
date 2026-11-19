@@ -31,6 +31,7 @@ from damlisk.detectors.hygiene.discarded_update import DiscardedUpdate
 from damlisk.detectors.hygiene.rtlo import Rtlo
 from damlisk.detectors.hygiene.tautological_compare import TautologicalCompare
 from damlisk.detectors.hygiene.unused_field import UnusedTemplateField
+from damlisk.detectors.hygiene.write_after_write import WriteAfterWrite
 from damlisk.detectors.loops.ledger_op_in_loop import LedgerOpInLoop
 from damlisk.detectors.loops.unbounded_input_loop import UnboundedInputLoop
 from damlisk.detectors.time.time_dependence import TimeDependence
@@ -85,4 +86,5 @@ DETECTORS: tuple[type[AbstractDetector], ...] = (
     UnboundedInputLoop,
     StaleFetch,
     IgnoredOptional,
+    WriteAfterWrite,
 )

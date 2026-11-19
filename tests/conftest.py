@@ -73,6 +73,7 @@ IFACE_DAR = (
 DEPEND_DAR = ROOT / "examples" / "vulnerable" / "time-dependence" / "time-dependence.dar"
 STALE_DAR = ROOT / "examples" / "vulnerable" / "stale-fetch" / "stale-fetch.dar"
 OPTIONAL_DAR = ROOT / "examples" / "vulnerable" / "ignored-optional" / "ignored-optional.dar"
+WAW_DAR = ROOT / "examples" / "vulnerable" / "write-after-write" / "write-after-write.dar"
 UNBOUNDED_DAR = (
     ROOT / "examples" / "vulnerable" / "unbounded-input-loop" / "unbounded-input-loop.dar"
 )
@@ -267,3 +268,8 @@ def iface_index() -> PackageIndex:
 @pytest.fixture(scope="session")
 def optional_index() -> PackageIndex:
     return PackageIndex(Dar.load(OPTIONAL_DAR))
+
+
+@pytest.fixture(scope="session")
+def waw_index() -> PackageIndex:
+    return PackageIndex(Dar.load(WAW_DAR))
