@@ -24,15 +24,19 @@ from damlisk.detectors.abstract_detector import AbstractDetector
 from damlisk.detectors.all_detectors import DETECTORS
 from damlisk.exceptions import DamliskException
 from damlisk.lf.dar import Dar
-from damlisk.lf.index import PackageIndex
 from damlisk.output.finding import Finding, Impact
 from damlisk.output.formats import render_json, render_text
-from damlisk.output.report import DarReport, Report, dar_paths, run_detectors
+from damlisk.output.report import DarReport, Report, dar_paths, scan_dar
 
 _TRACEBACK = click.option(
     "--traceback", is_flag=True, help="Show a Python traceback on error instead of a short message."
 )
 _DAR_ARG = click.argument("dar_path", type=click.Path(exists=True, path_type=Path))
+_SIBLINGS = click.option(
+    "--siblings",
+    is_flag=True,
+    help="Also scan the library packages bundled in the DAR, not only its main package.",
+)
 _LEVELS = [i.name.lower() for i in Impact]
 
 
@@ -88,6 +92,7 @@ def cli(ctx: click.Context) -> None:
     show_default=True,
     help="Exit with code 1 if a finding of this impact or higher is reported.",
 )
+@_SIBLINGS
 @_TRACEBACK
 def scan_cmd(
     dar_path: Path,
@@ -96,12 +101,12 @@ def scan_cmd(
     as_json: bool,
     pretty: bool,
     fail_on: str,
+    siblings: bool,
     traceback: bool,
 ) -> None:
-    """Run detectors over the main package of DAR_PATH."""
+    """Run detectors over the main package of DAR_PATH, and its libraries with --siblings."""
     detectors = select_detectors(detect, exclude)
-    index = PackageIndex(_load(dar_path, traceback))
-    findings = run_detectors(index, detectors)
+    findings = scan_dar(_load(dar_path, traceback), detectors, siblings)
     if as_json or pretty:
         click.echo(render_json(findings, pretty))
     else:
@@ -123,6 +128,7 @@ def scan_cmd(
 @click.option("--date", "day", default=None, help="Report date (default: today, YYYY-MM-DD).")
 @click.option("--detect", default=None, help="Comma-separated detectors to run (default: all).")
 @click.option("--exclude", default=None, help="Comma-separated detectors to skip.")
+@_SIBLINGS
 def report_cmd(
     paths: tuple[Path, ...],
     name: str,
@@ -130,6 +136,7 @@ def report_cmd(
     day: str | None,
     detect: str | None,
     exclude: str | None,
+    siblings: bool,
 ) -> None:
     """Scan every DAR in PATHS (files or folders) and write a Markdown report."""
     detectors = select_detectors(detect, exclude)
@@ -139,7 +146,7 @@ def report_cmd(
     dars = []
     for pos, path in enumerate(found, 1):
         click.echo(f"[{pos}/{len(found)}] {path.name}", err=True)
-        dars.append(DarReport.scan(path, detectors))
+        dars.append(DarReport.scan(path, detectors, siblings))
     report = Report(name, day or date.today().isoformat(), dars)
     summary = report.write(out)
     click.echo(f"Wrote {summary}")

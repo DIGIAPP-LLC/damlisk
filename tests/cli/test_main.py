@@ -18,6 +18,7 @@ import pytest
 from click.testing import CliRunner
 
 from damlisk.cli.main import cli
+from damlisk.lf.dar import Dar
 from tests.conftest import AMULET_DAR, BOOL_DAR, CTRL_DAR
 
 EXCLUDED = ",".join(
@@ -99,3 +100,22 @@ def test_scan_reports_bad_dar(tmp_path, traceback, code):
     args = ["scan", str(bad), *(["--traceback"] if traceback else [])]
 
     assert CliRunner().invoke(cli, args).exit_code == code
+
+
+@pytest.mark.parametrize("siblings", [[], ["--siblings"]], ids=["main-only", "siblings"])
+def test_scan_siblings(siblings):
+    args = ["scan", str(AMULET_DAR), "--json", *siblings]
+    data = json.loads(CliRunner().invoke(cli, args).output)
+    packages = {f["package"] for f in data["findings"]}
+
+    assert "splice-amulet" in packages
+    assert (len(packages) > 1) == bool(siblings)
+
+
+def test_siblings_skip_standard_library():
+    dar = Dar.load(AMULET_DAR)
+    names = {view.main.name for view in dar.siblings()}
+
+    assert "splice-util" in names
+    assert not any(name.startswith("daml-") for name in names)
+    assert dar.main.name not in names

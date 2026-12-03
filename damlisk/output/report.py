@@ -33,6 +33,16 @@ def run_detectors(index: PackageIndex, detectors: list[type[AbstractDetector]]) 
     return findings
 
 
+def scan_dar(dar: Dar, detectors: list[type[AbstractDetector]], siblings: bool) -> list[Finding]:
+    """Scan the main package of `dar`, and its bundled library packages when `siblings` is set."""
+    findings = run_detectors(PackageIndex(dar), detectors)
+    if siblings:
+        libraries = dar.siblings()
+        for library in libraries:
+            findings.extend(run_detectors(PackageIndex(library), detectors))
+    return findings
+
+
 def natural(path: Path) -> list[str | int]:
     """Sort key that orders numbers by value, so `x-0.1.2` comes before `x-0.1.10`."""
     parts = re.split(r"(\d+)", path.name)
@@ -73,7 +83,9 @@ class DarReport:
         return sum(1 for item in self.findings if item.impact == impact)
 
     @classmethod
-    def scan(cls, path: Path, detectors: list[type[AbstractDetector]]) -> "DarReport":
+    def scan(
+        cls, path: Path, detectors: list[type[AbstractDetector]], siblings: bool = False
+    ) -> "DarReport":
         """Load and scan one DAR; a DAR that cannot be loaded is kept with its error."""
         try:
             dar = Dar.load(path)
@@ -81,7 +93,7 @@ class DarReport:
             return cls(path, error=str(err))
         main = dar.main
         package = f"{main.name} {main.version} (LF {main.lf_ver})"
-        findings = run_detectors(PackageIndex(dar), detectors)
+        findings = scan_dar(dar, detectors, siblings)
         ordered = sorted(findings, key=lambda item: (item.impact.rank, item.check, item.owner))
         return cls(path, package, dar.sdk or "unknown", ordered)
 

@@ -14,7 +14,7 @@
 
 import re
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from dazl._gen.com.digitalasset.daml.lf.archive import daml_lf1_pb2, daml_lf2_pb2, daml_lf_pb2
@@ -26,6 +26,7 @@ from damlisk.exceptions import DarError
 from damlisk.lf.lf2 import Extras, Parser1, Parser23
 
 MANIFEST = "META-INF/MANIFEST.MF"
+STDLIB_PREFIX = "daml-"
 FORMATS = (
     ("daml_lf_2", daml_lf2_pb2.Package, Parser23, 2),
     ("daml_lf_1", daml_lf1_pb2.Package, Parser1, 1),
@@ -123,3 +124,16 @@ class Dar:
         if main is None:
             raise DarError(f"{path} does not contain its main package {manifest.main_id}")
         return cls(path, manifest.sdk, main, packages, sources)
+
+    def with_main(self, pkg: LfPackage) -> "Dar":
+        """Return this DAR viewed with `pkg` as its main package, which has no sources."""
+        return replace(self, main=pkg, sources={})
+
+    def siblings(self) -> list["Dar"]:
+        """Return a view per bundled library package, skipping the Daml standard ones."""
+        views = []
+        for pkg in self.packages:
+            is_stdlib = pkg.name.startswith(STDLIB_PREFIX)
+            if pkg.pkg_id != self.main.pkg_id and not is_stdlib:
+                views.append(self.with_main(pkg))
+        return views

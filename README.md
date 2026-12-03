@@ -121,6 +121,7 @@ damlisk --version                    # installed version
 damlisk list-detectors               # every detector with impact and confidence
 damlisk info path/to/project.dar     # packages, Daml-LF versions and declarations
 damlisk scan path/to/project.dar     # run all detectors on the main package
+damlisk scan path/to/project.dar --siblings   # also scan the libraries bundled in the DAR
 damlisk report examples/dars --name digitalasset   # Markdown report for many DARs
 ```
 
@@ -132,7 +133,7 @@ reports/digitalasset/report-2026-11-10.md
 reports/digitalasset/report-2026-11-10/splice-amulet-0.1.24.md
 ```
 
-It also takes `--out` (default `reports`), `--date` (default today), `--detect` and `--exclude`.
+It also takes `--out` (default `reports`), `--date` (default today), `--detect`, `--exclude` and `--siblings`.
 
 `scan` options:
 
@@ -140,6 +141,7 @@ It also takes `--out` (default `reports`), `--date` (default today), `--detect` 
 |---|---|
 | `--detect a,b` | Run only these detectors |
 | `--exclude a,b` | Skip these detectors |
+| `--siblings` | Also scan the library packages bundled in the DAR (the Daml standard libraries `daml-*` are skipped). Findings name their package; libraries have no `.daml` source, so they show the owner instead of `file:line` |
 | `--json` / `--pretty-json` | Print findings as JSON |
 | `--fail-on <impact>` | Exit with code 1 on a finding of this impact or higher (`high`, `medium`, `low`, `informational`, `none`) |
 | `--traceback` | Show a Python traceback on error |
