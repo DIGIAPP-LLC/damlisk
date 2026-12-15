@@ -1,0 +1,49 @@
+module Main where
+
+import Lib
+
+template Desk
+  with
+    bank : Party
+    owner : Party
+  where
+    signatory bank
+    observer owner
+
+    nonconsuming choice Pay : Decimal
+      with
+        cid : ContractId Account
+      controller owner
+      do payStale cid
+
+    nonconsuming choice Unlock : ()
+      with
+        until : Time
+      controller owner
+      do requireAfter until
+
+    nonconsuming choice Early : ()
+      with
+        until : Time
+        at : Time
+      controller owner
+      do assertMsg "too early" (at >= until)
+
+    nonconsuming choice Read : Decimal
+      with
+        cid : ContractId Account
+      controller owner
+      do
+        acc <- fetch cid
+        assertParties bank owner acc
+        pure acc.amount
+
+    nonconsuming choice Open : ContractId Account
+      controller owner
+      do openFor bank owner
+
+    nonconsuming choice Reveal : Decimal
+      with
+        value : Decimal
+      controller owner
+      do traced value

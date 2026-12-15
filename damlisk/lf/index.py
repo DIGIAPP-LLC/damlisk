@@ -229,17 +229,17 @@ class PackageIndex:
         return self.records.get(typ.con.tycon, ())
 
     def reachable(self, root: lf.Expr) -> list[lf.Expr]:
-        """Return `root` and the bodies of all main-package values it reaches, each once."""
+        """Return `root` and the bodies of all non-stdlib values it reaches, each once."""
         found = [root]
         self.follow(root, set(), found)
         return found
 
     def follow(self, root: lf.Expr, seen: set[lf.ValName], found: list[lf.Expr]) -> None:
-        """Append to `found` the bodies of main-package values that `root` refers to."""
+        """Append to `found` the bodies of non-stdlib values that `root` refers to."""
         refs = find_all(root, lf.ValName)
         for ref in refs:
             name = ref.node
-            if name in seen or not self.is_local(name):
+            if name in seen or not self.is_followed(name):
                 continue
             seen.add(name)
             body = self.values[name].expr
@@ -249,7 +249,7 @@ class PackageIndex:
     def created_templates(self, root: lf.Expr) -> set[str]:
         """Return the owners (`Module:Template`) of every template `root` may create.
 
-        damlc moves `create` into generated helpers, so main-package helpers are followed.
+        damlc moves `create` into generated helpers, so helpers and library calls are followed.
         """
         owners: set[str] = set()
         bodies = self.reachable(root)
@@ -259,10 +259,11 @@ class PackageIndex:
                 owners.add(type_owner(create.node.template))
         return owners
 
-    def is_local(self, name: lf.ValName) -> bool:
-        """Return True if `name` is a value defined in the main package."""
-        main = package_ref(name) == self.dar.main.pkg_id
-        return main and name in self.values
+    def is_followed(self, name: lf.ValName) -> bool:
+        """Return True if `name` is a value of the main package or of a library it imports."""
+        if name not in self.values:
+            return False
+        return not self.packages[package_ref(name)].is_stdlib
 
     def template_decls(self, pkg: LfPackage | None = None) -> Iterator[TemplateDecl]:
         scopes = self.scopes(pkg or self.dar.main)

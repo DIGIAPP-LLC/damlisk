@@ -71,6 +71,11 @@ class LfPackage:
     def modules(self) -> tuple[lf.Module, ...]:
         return tuple(self.package.modules)
 
+    @property
+    def is_stdlib(self) -> bool:
+        """Return True if this package is part of the Daml standard libraries."""
+        return self.name.startswith(STDLIB_PREFIX)
+
     @classmethod
     def parse(cls, data: bytes, fname: str) -> "LfPackage":
         archive = daml_lf_pb2.Archive()
@@ -133,7 +138,6 @@ class Dar:
         """Return a view per bundled library package, skipping the Daml standard ones."""
         views = []
         for pkg in self.packages:
-            is_stdlib = pkg.name.startswith(STDLIB_PREFIX)
-            if pkg.pkg_id != self.main.pkg_id and not is_stdlib:
+            if pkg.pkg_id != self.main.pkg_id and not pkg.is_stdlib:
                 views.append(self.with_main(pkg))
         return views
