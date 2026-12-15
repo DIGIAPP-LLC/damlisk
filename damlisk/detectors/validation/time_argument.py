@@ -23,7 +23,7 @@ from damlisk.output.finding import Confidence, Finding, Impact
 
 
 def reads_clock(index: PackageIndex, root: lf.Expr) -> bool:
-    """Return True if `root`, or a main-package helper it calls, reads the ledger time."""
+    """Return True if `root`, or a helper or library function it calls, reads the ledger time."""
     bodies = index.reachable(root)
     for body in bodies:
         refs = find_all(body, lf.ValName)

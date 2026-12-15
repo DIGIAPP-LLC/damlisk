@@ -1,0 +1,39 @@
+module Lib where
+
+template Account
+  with
+    bank : Party
+    owner : Party
+    amount : Decimal
+  where
+    signatory bank, owner
+    ensure amount > 0.0
+
+    choice Withdraw : ContractId Account
+      with
+        amt : Decimal
+      controller owner
+      do create this with amount = amount - amt
+
+payStale : ContractId Account -> Update Decimal
+payStale cid = do
+  acc <- fetch cid
+  _ <- exercise cid Withdraw with amt = 1.0
+  pure acc.amount
+
+requireAfter : Time -> Update ()
+requireAfter until = do
+  now <- getTime
+  assertMsg "too early" (now >= until)
+
+assertParties : Party -> Party -> Account -> Update ()
+assertParties bank owner acc =
+  assertMsg "wrong parties" (acc.bank == bank && acc.owner == owner)
+
+openFor : Party -> Party -> Update (ContractId Account)
+openFor bank owner = create Account with bank; owner; amount = 1.0
+
+traced : Decimal -> Update Decimal
+traced value = do
+  debug "value"
+  pure value

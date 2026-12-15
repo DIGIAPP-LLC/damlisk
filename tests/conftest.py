@@ -41,6 +41,7 @@ BASELINE = (
     "splice-wallet-payments-0.1.24",
 )
 SPLICE_DARS = [ROOT / "examples" / "dars" / f"{name}.dar" for name in BASELINE]
+LIBRARY_DAR = ROOT / "examples" / "library-helper" / "app" / "library-helper.dar"
 AMULET_DAR = ROOT / "examples" / "dars" / "splice-amulet-0.1.24.dar"
 BOOL_DAR = ROOT / "examples" / "vulnerable" / "boolean-cst" / "boolean-cst.dar"
 EQ_DAR = ROOT / "examples" / "vulnerable" / "boolean-equal" / "boolean-equal.dar"

@@ -37,6 +37,9 @@ dars:
 		log=$$(cd $$dir && $(DPM) build -o $$name.dar 2>&1) || { echo "$$log"; exit 1; }; \
 		rm -rf $$dir.daml; \
 	done
+	cd examples/library-helper/lib && $(DPM) build -o lib.dar
+	cd examples/library-helper/app && $(DPM) build -o library-helper.dar
+	rm -rf examples/library-helper/*/.daml
 
 license-check:
 	@missing=$$(git ls-files --cached --others --exclude-standard -- setup.py 'damlisk/*.py' 'tests/*.py' 'scripts/*.py' \
